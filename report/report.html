@@ -1,0 +1,272 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Mid-Term Project Report</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm; }
+  body { font-family: Helvetica, Arial, sans-serif; color: #0f172a; font-size: 11.5pt; line-height: 1.5; }
+  h1 { color: #0F766E; font-size: 26pt; margin: 0 0 6px; }
+  h2 { color: #0F766E; border-bottom: 2px solid #0F766E; padding-bottom: 4px; margin-top: 26px; font-size: 15pt; }
+  h3 { font-size: 12pt; margin: 14px 0 4px; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 10.5pt; }
+  th { background: #0F766E; color: #fff; text-align: left; padding: 6px 8px; }
+  td { border: 1px solid #cbd5e1; padding: 6px 8px; vertical-align: top; }
+  tr:nth-child(even) td { background: #f8fafc; }
+  code, pre { font-family: Menlo, monospace; font-size: 9.5pt; }
+  pre { background: #f1f5f9; padding: 10px; border-radius: 6px; white-space: pre-wrap; }
+  .cover { text-align: center; padding-top: 120px; page-break-after: always; }
+  .cover p { font-size: 13pt; color: #475569; margin: 4px 0; }
+  .members { margin: 50px auto 0; width: 70%; }
+  img { width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; margin: 4px 0 2px; }
+  .cap { text-align: center; font-size: 10pt; color: #64748b; margin-bottom: 14px; }
+  .shot { page-break-inside: avoid; }
+  .pb { page-break-before: always; }
+</style></head>
+<body>
+
+<div class="cover">
+  <h1>Dhaka Bus Route Finder &amp;<br>Fare Feedback System</h1>
+  <p><b>Mid-Term Project Report</b></p>
+  <p>CSC 4162 Programming in Python | Fall 2026–27</p>
+  <p>American International University-Bangladesh (AIUB)</p>
+  <table class="members">
+    <tr><th>Name</th><th>Student ID</th></tr>
+    <tr><td>Sadia Ahmed</td><td>23-55053-3</td></tr>
+    <tr><td>Orpyta Karmokar Aupy</td><td>23-55051-3</td></tr>
+    <tr><td>Samiul Hasan</td><td>23-55331-3</td></tr>
+  </table>
+  <p style="margin-top:40px">Submitted to: <b>MD. KAMRUL ISLAM</b>, Course Teacher &nbsp;&nbsp;|&nbsp;&nbsp; Section: <b>B</b></p>
+</div>
+
+<h2>1. Project Title</h2>
+<p><b>Dhaka Bus Route Finder &amp; Fare Feedback System</b>: a Python desktop application (Tkinter + NumPy)
+that helps passengers find local buses in Dhaka, check the official BRTA fare, detect overcharging,
+and give feedback. An admin can manage route data and view an analysis report.</p>
+
+<h2>2. Problem Statement</h2>
+<p>Dhaka has more than 100 local bus routes, but there is no simple single place to find which bus goes
+between two stops and what the official fare is. New students, job seekers and people from outside Dhaka
+often have to ask strangers, board the wrong bus, and are frequently overcharged by conductors because they
+do not know the official fare.</p>
+<p>Official fare lists exist only as PDFs. Our system combines route search, official fare calculation,
+overcharge detection and passenger reviews in one application, with an admin panel to keep the data updated.</p>
+<h3>Objectives</h3>
+<ul>
+  <li>Show which buses go from a given <i>From</i> stop to a <i>To</i> stop</li>
+  <li>Calculate the number of stops and the official fare using real distances (km)</li>
+  <li>Detect when a conductor charges more than the official fare (Overcharge Check)</li>
+  <li>Collect category-wise passenger ratings (fare, driver behaviour, cleanliness)</li>
+  <li>Let an admin manage bus data and view an analysis report</li>
+</ul>
+<h3>Intended Users</h3>
+<table>
+  <tr><th>User</th><th>What they can do</th></tr>
+  <tr><td>Passenger</td><td>Search routes, see fare, view stop list, give feedback. No login needed.</td></tr>
+  <tr><td>Admin</td><td>Login with password, add/update/delete routes, view all routes and the analysis report.</td></tr>
+</table>
+
+<h2>3. Features</h2>
+<table>
+  <tr><th>#</th><th>Feature</th><th>User</th><th>Description</th></tr>
+  <tr><td>1</td><td>Route Search</td><td>Passenger</td><td>Loops over all routes, finds those containing both stops, shows stop count, distance and fare</td></tr>
+  <tr><td>2</td><td>Student Half Fare</td><td>Passenger</td><td>Checkbox halves the fare (minimum Tk 10)</td></tr>
+  <tr><td>3</td><td>Result Sort</td><td>Passenger</td><td>“Cheapest” and “Fewest stops”; cheapest row highlighted green</td></tr>
+  <tr><td>4</td><td>Full Stop List</td><td>Passenger</td><td>All stops of a route with English name, Bangla name and km</td></tr>
+  <tr><td>5</td><td>Feedback + Overcharge</td><td>Passenger</td><td>3 category ratings + paid fare; compared with the official fare</td></tr>
+  <tr><td>6</td><td>Average Rating</td><td>Passenger</td><td>Average of each rating category per route (NumPy)</td></tr>
+  <tr><td>7</td><td>Admin Login</td><td>Admin</td><td>Username/password checked against admin.json</td></tr>
+  <tr><td>8</td><td>Add Route</td><td>Admin</td><td>Code, name, operator, type, stops with km</td></tr>
+  <tr><td>9</td><td>Update / Delete Route</td><td>Admin</td><td>Load a route by code, then change or delete it</td></tr>
+  <tr><td>10</td><td>View All Routes</td><td>Admin</td><td>All routes in a table</td></tr>
+  <tr><td>11</td><td>Analysis Report</td><td>Admin</td><td>Summary cards, average rating, overcharge avg/max, top 5, best/worst route</td></tr>
+</table>
+<h3>Application workflow</h3>
+<pre>Program start (main.py)
+   |
+   v
+BusManager.load_data()  -- reads buses.json, feedback.json
+   |                       (missing / broken file -> start with empty data, no crash)
+   v
+HOME WINDOW:   [ Passenger ]                 [ Admin Login ]
+                    |                               |
+                    v                               v
+          PASSENGER TABS                 password check (admin.json)
+          - Route Search                       |  wrong -> "Wrong password", try again
+          - Stop List                          v
+          - Give Feedback                ADMIN TABS
+                    |                    - Manage Routes (add / update / delete)
+                    |                    - All Routes
+                    |                    - Report (NumPy)
+                    v                               |
+   every feedback / add / update / delete --> save_data() --> json file</pre>
+<h3>Design (layers)</h3>
+<table>
+  <tr><th>Layer</th><th>File</th><th>Responsibility</th></tr>
+  <tr><td>Data model</td><td>models.py</td><td>BusRoute and Feedback classes; fare calculation</td></tr>
+  <tr><td>Manager</td><td>manager.py</td><td>Records, CRUD, search, validation, JSON save/load</td></tr>
+  <tr><td>Analysis</td><td>analyzer.py</td><td>NumPy statistics and the admin report</td></tr>
+  <tr><td>Interface</td><td>gui.py</td><td>Tkinter windows, forms, tables and messages</td></tr>
+  <tr><td>Entry point</td><td>main.py</td><td>Creates the window and starts the app</td></tr>
+</table>
+<h3>Fare formula</h3>
+<p>According to the September 2026 government gazette, Dhaka city bus fare is Tk 2.70 per km with a minimum of Tk 10.</p>
+<pre>distance   = abs(to_km - from_km)
+fare       = max(10, round(distance * 2.70))
+student    = max(10, round(fare / 2))
+overcharge = paid_fare - fare        # greater than 0 means overcharged</pre>
+<p><i>Example:</i> Route A-101, Mirpur-12 (2.2 km) to Mirpur-10 (4.7 km): distance = 2.5 km, 2.5 × 2.70 = 6.75,
+so fare = minimum Tk 10. If the passenger paid Tk 20, the overcharge is Tk 10.</p>
+
+<h2>4. Python Concepts Used</h2>
+<table>
+  <tr><th>Concept</th><th>Where it is used</th></tr>
+  <tr><td>Variables</td><td>Fare constants, distance, fare, overcharge, form values</td></tr>
+  <tr><td>Data types</td><td><code>str</code> (codes, stop names), <code>int</code> (ratings, stop count), <code>float</code> (km, paid fare), <code>bool</code> (student checkbox), plus list/tuple/set/dict</td></tr>
+  <tr><td>Operators</td><td>Arithmetic (<code>distance * 2.70</code>, <code>fare / 2</code>, <code>paid - official</code>), comparison (<code>over &gt; 0</code>, <code>r &lt; low or r &gt; high</code>), membership (<code>code in self.routes</code>)</td></tr>
+  <tr><td>Conditions (if / elif / else)</td><td>Feedback result: <b>if</b> overcharged → red warning, <b>elif</b> exact fare → green, <b>else</b> paid less → yellow (gui.py). Rating label: <b>if</b> ≥ 4 “Bhalo”, <b>elif</b> ≥ 3 “Motamuti”, <b>else</b> “Kharap” (analyzer.py <code>rating_label()</code>). Also validation, login check, student fare.</td></tr>
+  <tr><td>Loops</td><td>Route search loops over all routes; building stop sets; filling tables; report generation</td></tr>
+  <tr><td>Functions / methods</td><td>20+ methods, each doing one task (e.g. <code>calculate_fare()</code>, <code>search_route()</code>, <code>add_feedback()</code>, <code>overcharge_summary()</code>)</td></tr>
+  <tr><td>Lambda + sort</td><td>Sorting search results by fare or stops: <code>results.sort(key=lambda r: r["fare"])</code></td></tr>
+</table>
+
+<h2>5. Data Structures</h2>
+<table>
+  <tr><th>Type</th><th>Where (file : line)</th><th>Purpose</th></tr>
+  <tr><td>List</td><td>models.py <code>self.stops</code>; manager.py:38 <code>self.feedbacks</code>; manager.py:103 <code>results</code></td><td>Stops of a route, all feedback, search results</td></tr>
+  <tr><td>Tuple</td><td>models.py:4-6 <code>BUS_TYPES</code>, <code>(FARE_PER_KM, MIN_FARE)</code>, <code>RATING_RANGE</code></td><td>Fixed constants. Changing one value here updates the whole program (e.g. minimum fare 15).</td></tr>
+  <tr><td>Set</td><td>manager.py:39 <code>self.all_stops</code>; manager.py:76 duplicate code check</td><td>Unique stop names for dropdowns; detecting a duplicate route code</td></tr>
+  <tr><td>Dictionary</td><td>manager.py:37 <code>self.routes = {code: BusRoute}</code>; stop records; report results</td><td>Fast lookup of a route by its code; JSON records</td></tr>
+</table>
+
+<h2>6. Object-Oriented Design</h2>
+<table>
+  <tr><th>Class</th><th>Attributes</th><th>Methods</th></tr>
+  <tr><td>BusRoute<br><small>models.py</small></td><td>code, route_name, operator, bus_type, stops</td><td>stop_names(), has_stop(), get_km(), count_stops(), distance(), calculate_fare(), to_dict(), from_dict()</td></tr>
+  <tr><td>Feedback<br><small>models.py</small></td><td>route_code, fare_rating, driver_rating, clean_rating, frm, to, paid_fare, date</td><td>average_rating(), overcharge(), to_dict(), from_dict()</td></tr>
+  <tr><td>BusManager<br><small>manager.py</small></td><td>routes (dict), feedbacks (list), all_stops (set)</td><td>load_data(), save_data(), check_login(), add_route(), update_route(), delete_route(), search_route(), add_feedback()</td></tr>
+  <tr><td>Analyzer<br><small>analyzer.py</small></td><td>manager</td><td>route_avg_rating(), overcharge_list(), overcharge_summary(), top_routes(), report_text()</td></tr>
+  <tr><td>App<br><small>gui.py</small></td><td>root, manager, analyzer</td><td>build_home(), open_passenger(), open_admin(), and one method per tab</td></tr>
+</table>
+<h3>File structure</h3>
+<pre>Dhaka-Bus-Route-Finder/
+|-- main.py        program entry point (run this)
+|-- models.py      BusRoute, Feedback classes + constants
+|-- manager.py     BusManager (CRUD, search, JSON load/save)
+|-- analyzer.py    Analyzer (NumPy statistics)
+|-- gui.py         Tkinter windows and tabs
+|-- data/
+|   |-- buses.json     112 routes, 1,311 stop entries, 387 places
+|   |-- feedback.json  sample + user feedback
+|   |-- admin.json     admin username/password
+|-- README.md</pre>
+
+<h2>7. File Handling &amp; Exception Handling</h2>
+<p>All data is stored in JSON files. Data is loaded on start with <code>load_data()</code> and saved with
+<code>save_data()</code> after every add, update, delete and feedback. If a file is missing
+(<code>FileNotFoundError</code>) or corrupted (<code>json.JSONDecodeError</code>), the program does not crash;
+it starts with empty data (manager.py:16-26).</p>
+<table>
+  <tr><th>Case</th><th>Handling / message</th></tr>
+  <tr><td>Rating outside 1–5 or text</td><td>try-except on <code>int()</code>: “Rating must be between 1 and 5”</td></tr>
+  <tr><td>Paid fare negative or text</td><td>try-except on <code>float()</code>: “Please enter a valid amount”</td></tr>
+  <tr><td>Empty field</td><td>“Fields cannot be empty”</td></tr>
+  <tr><td>Same route code added again</td><td>Checked with a set: “Route already exists”</td></tr>
+  <tr><td>From and To are the same</td><td>“From and To must be different”</td></tr>
+  <tr><td>Stop name typed that does not exist (invalid choice)</td><td>“No stop with this name. Please select a stop from the list”</td></tr>
+  <tr><td>Route / stop not found</td><td>“No bus found”</td></tr>
+  <tr><td>Wrong password</td><td>“Wrong password”</td></tr>
+  <tr><td>Bad km value in stop list</td><td>“km must be a number”</td></tr>
+  <tr><td>JSON file missing / corrupted</td><td>FileNotFoundError / JSONDecodeError caught, start with empty data</td></tr>
+</table>
+<p>Validation errors are raised as <code>ValueError</code> in <code>BusManager</code> and caught in the GUI,
+which shows them in a <code>messagebox</code>.</p>
+
+<h2>8. Libraries Used</h2>
+<h3>Tkinter (GUI)</h3>
+<p>Home window with Passenger and Admin Login buttons. Passenger window has 3 tabs (Route Search, Stop List,
+Give Feedback); Admin window has 3 tabs (Manage Routes, All Routes, Report) using <code>ttk.Notebook</code>.
+Widgets used: Label, Entry, Combobox, Button, Checkbutton, Treeview, Text, Scrollbar, messagebox.
+A custom <code>ttk.Style</code> theme gives a consistent colour scheme.</p>
+<h3>NumPy (Analysis)</h3>
+<table>
+  <tr><th>Function</th><th>Use</th></tr>
+  <tr><td>np.array()</td><td>Convert ratings and overcharge values into arrays</td></tr>
+  <tr><td>np.mean()</td><td>Average rating per category and route; average overcharge</td></tr>
+  <tr><td>np.median()</td><td>Median overcharge (not affected by one very large value)</td></tr>
+  <tr><td>np.max() / np.min()</td><td>Highest/lowest overcharge; best route rating</td></tr>
+  <tr><td>np.sum()</td><td>Count trips that were overcharged (<code>np.sum(values &gt; 0)</code>)</td></tr>
+  <tr><td>np.round()</td><td>Round results to 2 decimal places</td></tr>
+</table>
+
+<h2 class="pb">9. Screenshots</h2>
+<div class="shot"><img src="../screenshots/1_home.png" style="width:60%;display:block;margin:auto"><div class="cap">Figure 1: Home window</div></div>
+<div class="shot"><img src="../screenshots/2_route_search.png"><div class="cap">Figure 2: Route search, Mirpur-10 to Farmgate (9 buses found, cheapest highlighted)</div></div>
+<div class="shot"><img src="../screenshots/3_stop_list.png"><div class="cap">Figure 3: Full stop list of a route with Bangla names, km and average rating</div></div>
+<div class="shot"><img src="../screenshots/4_feedback_overcharge.png"><div class="cap">Figure 4: Feedback with overcharge detection (paid Tk 20, official Tk 10)</div></div>
+<div class="shot"><img src="../screenshots/5_admin_login.png" style="width:45%;display:block;margin:auto"><div class="cap">Figure 5: Admin login</div></div>
+<div class="shot"><img src="../screenshots/6_manage_routes.png"><div class="cap">Figure 6: Manage Routes: route A-101 loaded for update</div></div>
+<div class="shot"><img src="../screenshots/7_all_routes.png"><div class="cap">Figure 7: All routes table</div></div>
+<div class="shot"><img src="../screenshots/8_report.png"><div class="cap">Figure 8: Admin analysis report (NumPy)</div></div>
+<div class="shot">
+<h3>Proof of JSON save</h3>
+<p>The feedback from Figure 4 was saved at the end of <code>data/feedback.json</code>:</p>
+<pre>{
+  "route_code": "A-101",
+  "fare_rating": 2,
+  "driver_rating": 4,
+  "clean_rating": 3,
+  "from": "Mirpur-12",
+  "to": "Mirpur-10",
+  "paid_fare": 20.0,
+  "date": "2026-11-11"
+}</pre>
+</div>
+
+<div class="shot">
+<h3>Sample input / output</h3>
+<table>
+  <tr><th>Input</th><th>Output</th></tr>
+  <tr><td>Search: From Mirpur-10, To Farmgate</td><td>9 buses found; cheapest A-111 and A-458, Tk 17</td></tr>
+  <tr><td>Same search with Student ticked</td><td>Fare halves, e.g. Tk 17 → Tk 10 (minimum)</td></tr>
+  <tr><td>Search: From Farmgate, To Farmgate</td><td>Error: “From and To must be different”</td></tr>
+  <tr><td>Search: From “Dhanmondii” (typo)</td><td>Error: “No stop with this name. Please select a stop from the list”</td></tr>
+  <tr><td>Feedback: A-101, Mirpur-12 → Mirpur-10, paid Tk 20</td><td>“Official fare is Tk 10. You were charged Tk 10 extra!” (saved to feedback.json)</td></tr>
+  <tr><td>Feedback: same trip, paid Tk 10</td><td>“Official fare is Tk 10. The fare was correct.”</td></tr>
+  <tr><td>Feedback: rating 7</td><td>Error: “Rating must be between 1 and 5”</td></tr>
+  <tr><td>Feedback: paid “abc” or -5</td><td>Error: “Please enter a valid amount”</td></tr>
+  <tr><td>Admin: Add route with existing code A-101</td><td>Error: “Route already exists: A-101”</td></tr>
+  <tr><td>Admin login with wrong password</td><td>Error: “Wrong password”</td></tr>
+  <tr><td>Delete buses.json and start the program</td><td>Program opens with empty data, no crash</td></tr>
+</table>
+</div>
+
+<h2>10. Limitations, Societal Benefit &amp; Future Work</h2>
+<h3>Societal benefit</h3>
+<ul>
+  <li><b>Saves time and money for commuters:</b> new students, job seekers and visitors to Dhaka can find a direct bus
+      without asking strangers, and avoid boarding the wrong bus.</li>
+  <li><b>Fare awareness:</b> passengers see the official BRTA fare before travelling, so they can question an
+      overcharge with confidence.</li>
+  <li><b>Evidence of overcharging:</b> stored feedback shows which routes overcharge most often, which can help
+      authorities and bus owners take action.</li>
+  <li><b>Student fairness:</b> the half-fare calculation helps students know what they should pay.</li>
+  <li><b>Responsible data use:</b> passengers do not log in and no personal information is collected; feedback stores
+      only the route, ratings, fare and date.</li>
+</ul>
+<h3>Limitations</h3>
+<ul>
+  <li>Only <b>direct</b> buses are found; journeys that need a bus change are not suggested yet (planned for Final-Term).</li>
+  <li>The BRTA list has no bus company names, so the operator field must be filled in manually by the admin.</li>
+  <li>The dataset was created from the BRTA PDF using OCR, so a few stop names or distances may contain errors.</li>
+  <li>Stop names must match exactly; spelling variations of the same place are treated as different stops.</li>
+  <li>Admin password is stored as plain text in admin.json.</li>
+  <li>Sample feedback is generated for demonstration and does not represent real passenger data.</li>
+</ul>
+<p><b>Final-Term plan:</b> bus change suggestion, best route recommendation, search history, demand gap
+report, full statistics (median, std, correlation), overcharge trend, CSV export and Bangla stop search.</p>
+
+<h2>Sources</h2>
+<ul>
+  <li>BRTA Dhaka Metro Area Bus Fare List, via github.com/imamhossain94/dhaka-metro-area-bus-fare-list</li>
+  <li>Fare rate: Government gazette, September 2026 (Dhaka Tribune: bus Tk 2.70/km, minimum Tk 10)</li>
+  <li>CSC 4162 Mid-Term Project Requirements, Fall 2026–27</li>
+</ul>
+</body></html>
