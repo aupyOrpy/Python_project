@@ -2,30 +2,31 @@
 
 CSC 4162 Programming in Python, Fall 2026–27 (Mid-Term Project)
 
-Ei app diye Dhaka-r local bus route khuja jay, official BRTA bhara dekha jay, conductor
-beshi bhara nile ta dhora jay (overcharge check), ar passenger feedback dite pare.
-Admin route add/update/delete korte pare ar NumPy diye analysis report dekhte pare.
+This app helps people find local bus routes in Dhaka and see the official BRTA fare.
+It also checks if the conductor charged extra (overcharge check), and passengers can
+give feedback. An admin can add, update and delete routes and see an analysis report
+made with NumPy.
 
-## Kivabe chalabo
+## How to run
 
 ```bash
-pip install numpy        # Anaconda thakle already ache
+pip install numpy        # already included with Anaconda
 python main.py
 ```
 
-Admin login: `admin` / `admin123` (`data/admin.json` e change kora jay)
+Admin login: `admin` / `admin123` (can be changed in `data/admin.json`)
 
 ## File Structure
 
-| File | Kaj |
-|------|-----|
-| `main.py` | Program shuru (GUI open kore) |
-| `models.py` | `BusRoute`, `Feedback` class + constant tuple |
+| File | Purpose |
+|------|---------|
+| `main.py` | Starts the program (opens the GUI) |
+| `models.py` | `BusRoute`, `Feedback` classes + constant tuples |
 | `manager.py` | `BusManager`: json load/save, CRUD, search, feedback |
-| `analyzer.py` | `Analyzer`: NumPy diye average rating, overcharge, top route |
-| `gui.py` | Tkinter Home, Passenger (3 tab), Admin (3 tab) |
-| `data/buses.json` | 112 route, 1311 stop entry, 387 alada jayga |
-| `data/feedback.json` | 18 ta sample feedback |
+| `analyzer.py` | `Analyzer`: average rating, overcharge and top routes with NumPy |
+| `gui.py` | Tkinter Home, Passenger (3 tabs), Admin (3 tabs) |
+| `data/buses.json` | 112 routes, 1311 stop entries, 387 different places |
+| `data/feedback.json` | 18 sample feedbacks |
 | `data/admin.json` | Admin username/password |
 
 ## Fare Formula
@@ -39,11 +40,11 @@ overcharge = paid_fare - fare
 
 ## Features
 
-- **Passenger:** Route Search (kom bhara / kom stop sort, student half fare), Stop List
-  (km + Bangla naam + average rating), Give Feedback (3 category rating + overcharge check)
+- **Passenger:** Route Search (sort by cheapest / fewest stops, student half fare), Stop List
+  (km + Bangla name + average rating), Give Feedback (3 rating categories + overcharge check)
 - **Admin:** Login, Manage Routes (Load / Add / Update / Delete), All Routes table,
   Analysis Report (NumPy)
-- json file na thakle ba nosto hole program crash kore na, khali data diye shuru hoy
+- If a json file is missing or broken, the program does not crash, it starts with empty data
 
 ## Source
 

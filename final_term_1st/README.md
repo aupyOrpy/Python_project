@@ -2,33 +2,34 @@
 
 CSC 4162 Programming in Python, Fall 2026–27 (Mid-Term Project)
 
-Ei app diye Dhaka-r local bus route khuja jay, official BRTA bhara dekha jay, conductor
-beshi bhara nile ta dhora jay (overcharge check), ar passenger feedback dite pare.
-Admin route add/update/delete korte pare ar NumPy diye analysis report dekhte pare.
+This app helps people find local bus routes in Dhaka and see the official BRTA fare.
+It also checks if the conductor charged extra (overcharge check), and passengers can
+give feedback. An admin can add, update and delete routes and see an analysis report
+made with NumPy.
 
-## Kivabe chalabo
+## How to run
 
 ```bash
-pip install numpy        # Anaconda thakle already ache
+pip install numpy        # already included with Anaconda
 python main.py
 ```
 
-Admin login: `admin` / `admin123` (`data/admin.json` e change kora jay)
+Admin login: `admin` / `admin123` (can be changed in `data/admin.json`)
 
 ## File Structure
 
-| File | Kaj |
-|------|-----|
-| `main.py` | Program shuru (GUI open kore) |
-| `models.py` | `BusRoute`, `Feedback` class + constant tuple |
+| File | Purpose |
+|------|---------|
+| `main.py` | Starts the program (opens the GUI) |
+| `models.py` | `BusRoute`, `Feedback` classes + constant tuples |
 | `manager.py` | `BusManager`: json load/save, CRUD, smart stop search, direct + bus change search, feedback, history |
-| `analyzer.py` | `Analyzer`: NumPy diye average rating, overcharge, top route, recommendation score |
-| `gui.py` | Tkinter Home, Passenger (4 tab), Admin (3 tab) |
-| `i18n.py` | Shob lekha English + Bangla te, `t("key")` diye nite hoy |
-| `data/buses.json` | 112 route, 1311 stop entry, 387 alada jayga |
-| `data/feedback.json` | 18 ta sample feedback |
+| `analyzer.py` | `Analyzer`: average rating, overcharge, top routes and recommendation score with NumPy |
+| `gui.py` | Tkinter Home, Passenger (4 tabs), Admin (3 tabs) |
+| `i18n.py` | All text in English and Bangla, read with `t("key")` |
+| `data/buses.json` | 112 routes, 1311 stop entries, 387 different places |
+| `data/feedback.json` | 18 sample feedbacks |
 | `data/admin.json` | Admin username/password |
-| `data/history.json` | Search history (list), shuru-te khali `[]` |
+| `data/history.json` | Search history (list), empty `[]` at the start |
 
 ## Fare Formula
 
@@ -41,11 +42,11 @@ overcharge = paid_fare - fare
 
 ## Features
 
-- **Passenger:** Route Search (kom bhara / kom stop sort, student half fare), Stop List
-  (km + Bangla naam + average rating), Give Feedback (3 category rating + overcharge check)
+- **Passenger:** Route Search (sort by cheapest / fewest stops, student half fare), Stop List
+  (km + Bangla name + average rating), Give Feedback (3 rating categories + overcharge check)
 - **Admin:** Login, Manage Routes (Load / Add / Update / Delete), All Routes table,
   Analysis Report (NumPy)
-- json file na thakle ba nosto hole program crash kore na, khali data diye shuru hoy
+- If a json file is missing or broken, the program does not crash, it starts with empty data
 
 ## Source
 
@@ -55,23 +56,23 @@ overcharge = paid_fare - fare
 
 ## Final-Term Part 1 (Smart Search)
 
-1. **Bangla + partial stop search:** `find_stop()` user-er lekha ke ashol stop naam-e bodlay.
-   Order: English hubohu → Bangla hubohu (`বনানী`) → space/"-"/boro-choto haat baad diye
-   (`mirpur 10`, `Mirpur10` → `Mirpur-10`) → ordhek naam (`Kazip` → `Kazipara`). Onek gula
-   mile gele 5 ta suggestion shoho error dekhay. Search tab-er From/To box type korar shomoy
-   dropdown filter kore (English ba Bangla).
-2. **Bus change suggestion:** direct bus na thakle `search_transfer()` ekbar bus change kore
-   jaoar upay khuje (route A ar route B-er common stop, set intersection diye). Protita (A, B)
-   jora-r shobcheye kom bhara-r option, bhara onujayi sort, maximum 10 ta. Table-e notun
-   "Change at" column.
-3. **Best route recommendation:** `recommend_score()` (score kom = bhalo):
-   `bhara + stop + rating penalty`. Rating penalty = `(5 - rating) * 3`, feedback na thakle 6.
-   Bus change hole +10. Shobcheye kom score-er row holud "⭐ Recommended", ar notun
-   "⭐ Recommended" sort button.
-4. **Search history:** protita search (kichu na pele-o, kind = `none`) `data/history.json`-e save
-   hoy: from, to, date, time, results, kind (`direct` / `transfer` / `none`). Passenger-er
-   notun "🕘 History" tab-e shesh 20 ta search, "Search again" ar "Clear history" button.
-   File na thakle ba nosto hole khali list diye shuru hoy.
+1. **Bangla + partial stop search:** `find_stop()` turns what the user typed into the real stop name.
+   Order: exact English → exact Bangla (`বনানী`) → ignoring spaces, "-" and upper/lower case
+   (`mirpur 10`, `Mirpur10` → `Mirpur-10`) → partial name (`Kazip` → `Kazipara`). If many stops
+   match, it shows an error with 5 suggestions. While typing in the From/To boxes of the Search
+   tab, the dropdown is filtered (English or Bangla).
+2. **Bus change suggestion:** if there is no direct bus, `search_transfer()` looks for a way to go
+   with one bus change (a common stop of route A and route B, found with set intersection). For
+   each (A, B) pair it keeps the cheapest option, sorts by fare, and shows at most 10. The table
+   has a new "Change at" column.
+3. **Best route recommendation:** `recommend_score()` (lower score = better):
+   `fare + stops + rating penalty`. Rating penalty = `(5 - rating) * 3`, or 6 if there is no
+   feedback. A bus change adds +10. The row with the lowest score is yellow and marked
+   "⭐ Recommended", and there is a new "⭐ Recommended" sort button.
+4. **Search history:** every search (also one with no result, kind = `none`) is saved in
+   `data/history.json`: from, to, date, time, results, kind (`direct` / `transfer` / `none`). The
+   new Passenger "🕘 History" tab shows the last 20 searches, with "Search again" and
+   "Clear history" buttons. If the file is missing or broken, it starts with an empty list.
 
-Demo: `mirpur 10` → `Farmgate` (direct, 9 ta bus), `Mirpur-10` → `Sadarghat` (direct nai,
-Shahbag-e bus change).
+Demo: `mirpur 10` → `Farmgate` (direct, 9 buses), `Mirpur-10` → `Sadarghat` (no direct bus,
+change at Shahbag).
