@@ -1,5 +1,5 @@
 # manager.py
-# BusManager: data load/save (json), route CRUD, search and feedback.
+# BusManager: data load/save (json), route CRUD, search ar feedback.
 
 import json
 import os
@@ -17,7 +17,7 @@ HISTORY_FILE = os.path.join(DATA_DIR, "history.json")
 
 
 def read_json(path, default):
-    """Returns the default value instead of crashing if the file is missing or broken."""
+    """File na thakle ba nosto hole crash na kore default return kore."""
     try:
         with open(path, "r", encoding="utf-8") as f:
             return json.load(f)
@@ -39,8 +39,8 @@ class BusManager:
     def __init__(self):
         self.routes = {}        # dictionary: {code: BusRoute}
         self.feedbacks = []     # list of Feedback
-        self.all_stops = set()  # set: all unique stop names
-        self.bn_to_en = {}      # dictionary: {bangla name: english name}
+        self.all_stops = set()  # set: shob unique stop naam
+        self.bn_to_en = {}      # dictionary: {bangla naam: english naam}
         self.history = []       # list: search history (dict)
         self.load_data()
 
@@ -52,7 +52,7 @@ class BusManager:
         for d in read_json(FEEDBACK_FILE, []):
             self.feedbacks.append(Feedback.from_dict(d))
         self.history = read_json(HISTORY_FILE, [])
-        if not isinstance(self.history, list):   # use an empty list if the file does not hold a list
+        if not isinstance(self.history, list):   # file-e list na thakle khali list
             self.history = []
         self.refresh_stops()
 
@@ -66,7 +66,7 @@ class BusManager:
         for route in self.routes.values():
             for s in route.stops:
                 self.all_stops.add(s["name"])
-                # keep the Bangla name in the dictionary (so users can search in Bangla)
+                # Bangla naam thakle dictionary-te rakhi (Bangla diye search korar jonno)
                 if s.get("name_bn", "") != "":
                     self.bn_to_en[s["name_bn"]] = s["name"]
 
@@ -108,30 +108,30 @@ class BusManager:
 
     # ---------- Smart stop search ----------
     def clean_name(self, text):
-        """Lowercase and remove spaces and "-": "Mirpur-10" -> "mirpur10"."""
+        """Choto haater kore, space ar "-" baad dey: "Mirpur-10" -> "mirpur10"."""
         return text.lower().replace(" ", "").replace("-", "")
 
     def find_stop(self, text):
-        """Turns what the user typed (English / Bangla / partial) into the real stop name."""
+        """User ja likheche (English / Bangla / ordhek) take ashol stop naam-e bodlay."""
         text = text.strip()
         if text == "":
             raise ValueError(t("err_empty"))
 
-        # a) exact English name match
+        # a) English naam hubohu mile gele
         if text in self.all_stops:
             return text
 
-        # b) exact Bangla name match
+        # b) Bangla naam hubohu mile gele
         if text in self.bn_to_en:
             return self.bn_to_en[text]
 
-        # c) match after ignoring spaces, "-" and upper/lower case
+        # c) space, "-" ar boro/choto haat baad diye mile kina
         typed = self.clean_name(text)
         for name in sorted(self.all_stops):
             if self.clean_name(name) == typed:
                 return name
 
-        # d) partial name: is the typed text inside a stop name
+        # d) ordhek naam: likha text stop naam-er bhitore ache kina
         matches = []
         for name in sorted(self.all_stops):
             if typed in self.clean_name(name):
@@ -143,7 +143,7 @@ class BusManager:
         if len(matches) == 1:
             return matches[0]
         elif len(matches) > 1:
-            # if many stops match, show the first 5 as suggestions
+            # onek gula mile gele prothom 5 ta suggestion dekhai
             raise ValueError(t("err_many_stops", text=text, names=", ".join(matches[:5])))
         else:
             raise ValueError(t("err_unknown_stop"))
@@ -169,28 +169,28 @@ class BusManager:
                     "fare": route.calculate_fare(frm, to, student),
                     "change_at": "-",
                 })
-        results.sort(key=lambda r: r["fare"])   # default: lowest fare first
+        results.sort(key=lambda r: r["fare"])   # default: kom bhara age
         return results
 
     def search_transfer(self, frm, to, student=False):
-        """If there is no direct bus, find ways to go with one bus change."""
+        """Direct bus na thakle ekbar bus change kore jaoar upay khuje."""
         frm = self.find_stop(frm)
         to = self.find_stop(to)
-        best = {}   # dictionary: {(A code, B code): cheapest option}
+        best = {}   # dictionary: {(A code, B code): shobcheye kom bhara-r option}
         for a in self.routes.values():
             if not a.has_stop(frm):
                 continue
             for b in self.routes.values():
                 if b.code == a.code or not b.has_stop(to):
                     continue
-                # stops that are on both A and B (set intersection)
+                # A ar B duitatei ache emon stop (set intersection)
                 common = set(a.stop_names()) & set(b.stop_names())
                 common.discard(frm)
                 common.discard(to)
                 for x in common:
                     fare = a.calculate_fare(frm, x, student) + b.calculate_fare(x, to, student)
                     key = (a.code, b.code)   # tuple key
-                    # keep it if there is no cheaper option yet for this (A, B) pair
+                    # ei (A, B) jora-r jonno age kom bhara-r option na thakle rakhi
                     if key not in best or fare < best[key]["fare"]:
                         best[key] = {
                             "type": "transfer",
@@ -203,12 +203,12 @@ class BusManager:
                             "fare": fare,
                         }
         results = list(best.values())
-        results.sort(key=lambda r: r["fare"])   # lowest fare first
-        return results[:10]                     # only the first 10
+        results.sort(key=lambda r: r["fare"])   # kom bhara age
+        return results[:10]                     # shudhu prothom 10 ta
 
     # ---------- Search history ----------
     def save_history_entry(self, frm, to, result_count, kind):
-        """Saves every search to history.json. kind: direct / transfer / none."""
+        """Protita search history.json-e save kore. kind: direct / transfer / none."""
         entry = {
             "from": frm,
             "to": to,
@@ -226,7 +226,7 @@ class BusManager:
 
     # ---------- Feedback ----------
     def add_feedback(self, route_code, fare_r, driver_r, clean_r, frm, to, paid):
-        """Validates and saves feedback. Returns: (official fare, overcharge)."""
+        """Validation kore feedback save kore. Return: (official fare, overcharge)."""
         if route_code not in self.routes:
             raise ValueError(t("err_no_bus"))
         if frm == "" or to == "":

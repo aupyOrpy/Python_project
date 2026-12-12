@@ -68,7 +68,7 @@ overcharge detection and passenger reviews in one application, with an admin pan
   <tr><th>#</th><th>Feature</th><th>User</th><th>Description</th></tr>
   <tr><td>1</td><td>Route Search</td><td>Passenger</td><td>Loops over all routes, finds those containing both stops, shows stop count, distance and fare</td></tr>
   <tr><td>2</td><td>Student Half Fare</td><td>Passenger</td><td>Checkbox halves the fare (minimum Tk 10)</td></tr>
-  <tr><td>3</td><td>Result Sort</td><td>Passenger</td><td>“Cheapest” and “Fewest stops”; cheapest row highlighted green</td></tr>
+  <tr><td>3</td><td>Result Sort</td><td>Passenger</td><td>“Kom bhara” (cheapest) and “Kom stop” (fewest stops); cheapest row highlighted green</td></tr>
   <tr><td>4</td><td>Full Stop List</td><td>Passenger</td><td>All stops of a route with English name, Bangla name and km</td></tr>
   <tr><td>5</td><td>Feedback + Overcharge</td><td>Passenger</td><td>3 category ratings + paid fare; compared with the official fare</td></tr>
   <tr><td>6</td><td>Average Rating</td><td>Passenger</td><td>Average of each rating category per route (NumPy)</td></tr>
@@ -165,15 +165,15 @@ so fare = minimum Tk 10. If the passenger paid Tk 20, the overcharge is Tk 10.</
 it starts with empty data (manager.py:16-26).</p>
 <table>
   <tr><th>Case</th><th>Handling / message</th></tr>
-  <tr><td>Rating outside 1–5 or text</td><td>try-except on <code>int()</code>: “Rating must be between 1 and 5”</td></tr>
-  <tr><td>Paid fare negative or text</td><td>try-except on <code>float()</code>: “Please enter a valid amount”</td></tr>
-  <tr><td>Empty field</td><td>“Fields cannot be empty”</td></tr>
-  <tr><td>Same route code added again</td><td>Checked with a set: “Route already exists”</td></tr>
-  <tr><td>From and To are the same</td><td>“From and To must be different”</td></tr>
-  <tr><td>Stop name typed that does not exist (invalid choice)</td><td>“No stop with this name. Please select a stop from the list”</td></tr>
-  <tr><td>Route / stop not found</td><td>“No bus found”</td></tr>
+  <tr><td>Rating outside 1–5 or text</td><td>try-except on <code>int()</code>: “Rating 1 theke 5 er moddhe din”</td></tr>
+  <tr><td>Paid fare negative or text</td><td>try-except on <code>float()</code>: “Shothik taka likhun”</td></tr>
+  <tr><td>Empty field</td><td>“Field khali rakha jabe na”</td></tr>
+  <tr><td>Same route code added again</td><td>Checked with a set: “Route already ache”</td></tr>
+  <tr><td>From and To are the same</td><td>“From ar To alada hote hobe”</td></tr>
+  <tr><td>Stop name typed that does not exist (invalid choice)</td><td>“Ei naame kono stop nai. List theke stop select korun”</td></tr>
+  <tr><td>Route / stop not found</td><td>“Kono bus pawa jay ni”</td></tr>
   <tr><td>Wrong password</td><td>“Wrong password”</td></tr>
-  <tr><td>Bad km value in stop list</td><td>“km must be a number”</td></tr>
+  <tr><td>Bad km value in stop list</td><td>“km number hote hobe”</td></tr>
   <tr><td>JSON file missing / corrupted</td><td>FileNotFoundError / JSONDecodeError caught, start with empty data</td></tr>
 </table>
 <p>Validation errors are raised as <code>ValueError</code> in <code>BusManager</code> and caught in the GUI,
@@ -226,13 +226,13 @@ A custom <code>ttk.Style</code> theme gives a consistent colour scheme.</p>
   <tr><th>Input</th><th>Output</th></tr>
   <tr><td>Search: From Mirpur-10, To Farmgate</td><td>9 buses found; cheapest A-111 and A-458, Tk 17</td></tr>
   <tr><td>Same search with Student ticked</td><td>Fare halves, e.g. Tk 17 → Tk 10 (minimum)</td></tr>
-  <tr><td>Search: From Farmgate, To Farmgate</td><td>Error: “From and To must be different”</td></tr>
-  <tr><td>Search: From “Dhanmondii” (typo)</td><td>Error: “No stop with this name. Please select a stop from the list”</td></tr>
-  <tr><td>Feedback: A-101, Mirpur-12 → Mirpur-10, paid Tk 20</td><td>“Official fare is Tk 10. You were charged Tk 10 extra!” (saved to feedback.json)</td></tr>
-  <tr><td>Feedback: same trip, paid Tk 10</td><td>“Official fare is Tk 10. The fare was correct.”</td></tr>
-  <tr><td>Feedback: rating 7</td><td>Error: “Rating must be between 1 and 5”</td></tr>
-  <tr><td>Feedback: paid “abc” or -5</td><td>Error: “Please enter a valid amount”</td></tr>
-  <tr><td>Admin: Add route with existing code A-101</td><td>Error: “Route already exists: A-101”</td></tr>
+  <tr><td>Search: From Farmgate, To Farmgate</td><td>Error: “From ar To alada hote hobe”</td></tr>
+  <tr><td>Search: From “Dhanmondii” (typo)</td><td>Error: “Ei naame kono stop nai. List theke stop select korun”</td></tr>
+  <tr><td>Feedback: A-101, Mirpur-12 → Mirpur-10, paid Tk 20</td><td>“Official bhara Tk 10. Apnar theke Tk 10 beshi neya hoyeche!” (saved to feedback.json)</td></tr>
+  <tr><td>Feedback: same trip, paid Tk 10</td><td>“Official bhara Tk 10. Bhara thik ache.”</td></tr>
+  <tr><td>Feedback: rating 7</td><td>Error: “Rating 1 theke 5 er moddhe din”</td></tr>
+  <tr><td>Feedback: paid “abc” or -5</td><td>Error: “Shothik taka likhun”</td></tr>
+  <tr><td>Admin: Add route with existing code A-101</td><td>Error: “Route already ache: A-101”</td></tr>
   <tr><td>Admin login with wrong password</td><td>Error: “Wrong password”</td></tr>
   <tr><td>Delete buses.json and start the program</td><td>Program opens with empty data, no crash</td></tr>
 </table>

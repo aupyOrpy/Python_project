@@ -1,6 +1,6 @@
 # models.py
-# BusRoute and Feedback classes. All constants (tuples) are kept here in one place,
-# so if the minimum fare needs to change (e.g. to 15), only this file needs editing.
+# BusRoute ar Feedback class. Shob constant (tuple) ekhane ek jaygay,
+# tai teacher "minimum fare 15 koro" bolle shudhu ekhane change korlei hobe.
 
 BUS_TYPES = ("Local", "Sitting", "AC")          # tuple
 FARE_PER_KM, MIN_FARE = (2.70, 10)               # tuple unpacking
@@ -8,7 +8,7 @@ RATING_RANGE = (1, 5)                            # tuple (min, max)
 
 
 class BusRoute:
-    """A bus route: code, name, operator, type and stop list."""
+    """Ekta bus route: code, naam, operator, type ar stop list."""
 
     def __init__(self, code, route_name, operator="", bus_type="Local", stops=None):
         self.code = code
@@ -59,7 +59,7 @@ class BusRoute:
 
 
 class Feedback:
-    """One feedback given by a passenger."""
+    """Passenger-er dewa ekta feedback."""
 
     def __init__(self, route_code, fare_rating, driver_rating, clean_rating,
                  frm, to, paid_fare, date):
@@ -76,7 +76,7 @@ class Feedback:
         return round((self.fare_rating + self.driver_rating + self.clean_rating) / 3, 2)
 
     def overcharge(self, official):
-        # more than 0 means the conductor charged extra
+        # 0 er beshi hole conductor beshi niyeche
         return self.paid_fare - official
 
     def to_dict(self):

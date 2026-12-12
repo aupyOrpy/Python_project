@@ -1,6 +1,6 @@
 # gui.py
 # Tkinter GUI: Home window, Passenger window (4 tab), Admin window (3 tab).
-# All colors and fonts are at the top in one place, so the design can be changed from here.
+# Shob color ar font upore ek jaygay, tai design change korte shudhu ekhane change korlei hobe.
 
 import tkinter as tk
 from tkinter import ttk, messagebox
@@ -24,7 +24,7 @@ FONT = "Helvetica"
 
 
 def setup_style(root):
-    """Sets the style of the ttk widgets."""
+    """ttk widget gular design set kore."""
     root.configure(bg=BG)
     style = ttk.Style(root)
     style.theme_use("clam")
@@ -66,7 +66,7 @@ def setup_style(root):
 
 
 def header(parent, title, subtitle="", on_language=None):
-    """Colored banner at the top of a window (English / Bangla switch on the right)."""
+    """Window-er upore rongin banner (dan pashe English / Bangla switch)."""
     bar = tk.Frame(parent, bg=PRIMARY)
     bar.pack(fill="x")
     if on_language:
@@ -78,7 +78,7 @@ def header(parent, title, subtitle="", on_language=None):
 
 
 def language_switch(parent, on_language):
-    """Two buttons: English | বাংলা. The active language is shown in white."""
+    """Duita button: English | বাংলা. Je bhasha chalu ache seta shada dekhay."""
     box = tk.Frame(parent, bg="white", padx=2, pady=2)
     for lang in LANGUAGES:
         active = lang == get_language()
@@ -93,7 +93,7 @@ def language_switch(parent, on_language):
 
 
 def card(parent, **pack):
-    """White box (card) that holds a form or a table."""
+    """Shada box (card), jar bhitore form ba table thake."""
     frame = ttk.Frame(parent, style="Card.TFrame", padding=15)
     frame.pack(fill=pack.get("fill", "x"), expand=pack.get("expand", False),
                padx=15, pady=(12, 0))
@@ -101,7 +101,7 @@ def card(parent, **pack):
 
 
 def make_table(parent, columns, widths, height=12):
-    """Makes a Treeview table with a scrollbar."""
+    """Scrollbar shoho ekta Treeview table banay."""
     frame = ttk.Frame(parent, style="Card.TFrame")
     frame.pack(fill="both", expand=True, pady=(8, 0))
     tree = ttk.Treeview(frame, columns=columns, show="headings", height=height)
@@ -124,7 +124,7 @@ def clear_table(tree):
 
 
 def stat_box(parent, title, value, color):
-    """Small colored box for the report (e.g. Total routes 112)."""
+    """Report-er choto rongin box (jemon: Mot route 112)."""
     box = tk.Frame(parent, bg=color, padx=16, pady=10)
     box.pack(side="left", fill="x", expand=True, padx=6)
     tk.Label(box, text=value, bg=color, fg="white", font=(FONT, 22, "bold")).pack(anchor="w")
@@ -136,7 +136,7 @@ class App:
         self.root = root
         self.manager = BusManager()
         self.analyzer = Analyzer(self.manager)
-        self.windows = {}   # open windows: {name: (Toplevel, function to reopen it)}
+        self.windows = {}   # khola window: {naam: (Toplevel, abar kholar function)}
         set_language(read_json(SETTINGS_FILE, {}).get("language", "en"))
         root.geometry("560x480")
         setup_style(root)
@@ -154,7 +154,7 @@ class App:
         return win
 
     def change_language(self, lang):
-        """Changes the language, saves the setting and rebuilds all open windows in the new language."""
+        """Bhasha bodlay, setting save kore, ar khola shob window notun bhashay abar banay."""
         set_language(lang)
         write_json(SETTINGS_FILE, {"language": lang})
         for w in self.root.winfo_children():
@@ -215,14 +215,14 @@ class App:
         to_box = ttk.Combobox(form, values=stops, width=28)
         to_box.grid(row=1, column=1, padx=10)
 
-        # english name to bangla name (for the dropdown filter)
+        # english naam theke bangla naam (dropdown filter-er jonno)
         bangla = {}
         for bn, en in self.manager.bn_to_en.items():
             bangla[en] = bn
 
         def filter_stops(event):
-            """While typing, shows only the matching stops in the dropdown."""
-            box = event.widget          # the combobox being typed in
+            """Type korar shomoy dropdown-e shudhu mile jaoa stop gula dekhay."""
+            box = event.widget          # je combobox-e type hocche
             typed = box.get().strip().lower()
             if typed == "":
                 box.config(values=stops)
@@ -249,13 +249,13 @@ class App:
         table = make_table(area, (t("col_code"), t("col_route"), t("col_change_at"),
                                  t("col_stops"), t("col_km"), t("col_fare")),
                            (130, 420, 130, 60, 60, 80))
-        results = []   # search result list (kept for sorting)
+        results = []   # search result list (sort-er jonno rakha)
 
         def show(rows):
             clear_table(table)
             cheapest = min((r["fare"] for r in rows), default=None)
             lowest = min((r["score"] for r in rows), default=None)
-            marked = False   # show recommended on one row only
+            marked = False   # recommended shudhu ekta row-te dekhabo
             for i, r in enumerate(rows):
                 name = r["route_name"]
                 if r["score"] == lowest and not marked:
@@ -277,7 +277,7 @@ class App:
                 to = self.manager.find_stop(to_box.get())
                 found = self.manager.search_route(frm, to, student.get())
                 kind = "direct"
-                # no direct bus, so look for a bus change
+                # direct bus na thakle bus change khuji
                 if len(found) == 0:
                     found = self.manager.search_transfer(frm, to, student.get())
                     kind = "transfer"
@@ -287,13 +287,13 @@ class App:
                 messagebox.showerror(t("error"), str(e), parent=tab)
                 return
 
-            # put the real stop name in the box (e.g. "mirpur 10" -> "Mirpur-10")
+            # box-e ashol stop naam boshai (jemon "mirpur 10" -> "Mirpur-10")
             frm_box.set(frm)
             to_box.set(to)
             frm_box.config(values=stops)
             to_box.config(values=stops)
 
-            # recommendation score for each result
+            # protita result-er recommendation score
             for r in found:
                 r["score"] = self.analyzer.recommend_score(r)
             results.clear()
@@ -313,7 +313,7 @@ class App:
                     text = t("transfer_found", n=len(found), fare=found[0]["fare"])
                 status.config(text=text + "\n" + t("recommended_status", code=best["code"]))
 
-            # save to search history (also searches with no result)
+            # search history-te save (kichu na paoa search-o)
             try:
                 self.manager.save_history_entry(frm, to, len(found), kind)
             except OSError as e:
@@ -324,7 +324,7 @@ class App:
             show(results)
 
         def run_search(frm, to):
-            """From the History tab: fills From/To and searches again."""
+            """History tab theke: From/To boshiye abar search kore."""
             frm_box.set(frm)
             to_box.set(to)
             search()
@@ -347,13 +347,13 @@ class App:
         table = make_table(area, (t("col_date"), t("col_time"), t("col_from"), t("col_to"),
                                  t("col_results"), t("col_kind")),
                            (110, 70, 250, 250, 80, 120))
-        shown = []   # entries shown in the table (row number = index)
+        shown = []   # table-e je entry gula dekhano ache (row number = index)
 
         def refresh(event=None):
             clear_table(table)
             shown.clear()
-            last = self.manager.history[-20:]   # last 20
-            last.reverse()                      # newest first
+            last = self.manager.history[-20:]   # shesh 20 ta
+            last.reverse()                      # notun gula age
             for i, h in enumerate(last):
                 shown.append(h)
                 kind = h.get("kind", "none")
@@ -367,7 +367,7 @@ class App:
                 messagebox.showerror(t("error"), t("err_select_history"), parent=tab)
                 return
             h = shown[int(selected[0])]
-            tabs.select(search_tab)          # go to the search tab
+            tabs.select(search_tab)          # search tab-e niye jai
             run_search(h.get("from", ""), h.get("to", ""))
 
         def clear():
@@ -385,7 +385,7 @@ class App:
                    command=search_again).pack(side="left")
         ttk.Button(btns, text=t("clear_history"), style="Danger.TButton",
                    command=clear).pack(side="left", padx=8)
-        # refresh history when the tab changes
+        # tab bodlale history notun kore dekhai
         tabs.bind("<<NotebookTabChanged>>", refresh)
         refresh()
 
@@ -555,7 +555,7 @@ class App:
                   style="Muted.TLabel").grid(row=5, column=1, sticky="w")
 
         def read_stops():
-            """Builds the stop list from the 'Name, km' lines in the text box."""
+            """Text box theke 'Naam, km' line gula stop list banay."""
             stops = []
             for line in stops_text.get("1.0", "end").strip().splitlines():
                 if line.strip() == "":
@@ -574,7 +574,7 @@ class App:
             code = entries["Code"].get().strip().upper()
             old = self.manager.routes.get(code)
             stops = read_stops()
-            if old:   # so the Bangla name is not lost on update
+            if old:   # Bangla naam jate update-e haray na
                 bangla = {s["name"]: s.get("name_bn", "") for s in old.stops}
                 for s in stops:
                     s["name_bn"] = bangla.get(s["name"], "")

@@ -1,0 +1,528 @@
+# gui.py
+# Tkinter GUI: Home window, Passenger window (3 tab), Admin window (3 tab).
+# Shob color ar font upore ek jaygay, tai design change korte shudhu ekhane change korlei hobe.
+
+import tkinter as tk
+from tkinter import ttk, messagebox
+
+from models import BUS_TYPES, RATING_RANGE
+from manager import BusManager, read_json, write_json, SETTINGS_FILE
+from i18n import t, set_language, get_language, LANGUAGES, LANGUAGE_NAMES
+from analyzer import Analyzer
+
+# ---------- Theme (color + font) ----------
+PRIMARY = "#0F766E"      # teal (Dhaka bus green)
+PRIMARY_DARK = "#115E59"
+ACCENT = "#F59E0B"       # holud
+DANGER = "#DC2626"       # laal
+SUCCESS = "#16A34A"      # sobuj
+BG = "#F1F5F9"           # halka dhushor background
+CARD = "#FFFFFF"
+TEXT = "#0F172A"
+MUTED = "#64748B"
+FONT = "Helvetica"
+
+
+def setup_style(root):
+    """ttk widget gular design set kore."""
+    root.configure(bg=BG)
+    style = ttk.Style(root)
+    style.theme_use("clam")
+    style.configure(".", font=(FONT, 12), background=BG, foreground=TEXT)
+    style.configure("TFrame", background=BG)
+    style.configure("Card.TFrame", background=CARD)
+    style.configure("TLabel", background=BG)
+    style.configure("Card.TLabel", background=CARD)
+    style.configure("Muted.TLabel", background=CARD, foreground=MUTED, font=(FONT, 11))
+    style.configure("TCheckbutton", background=CARD)
+
+    style.configure("TButton", padding=(14, 8), font=(FONT, 12, "bold"),
+                    background="#E2E8F0", borderwidth=0)
+    style.map("TButton", background=[("active", "#CBD5E1")])
+    style.configure("Primary.TButton", background=PRIMARY, foreground="white")
+    style.map("Primary.TButton", background=[("active", PRIMARY_DARK)])
+    style.configure("Accent.TButton", background=ACCENT, foreground=TEXT)
+    style.map("Accent.TButton", background=[("active", "#D97706")])
+    style.configure("Danger.TButton", background=DANGER, foreground="white")
+    style.map("Danger.TButton", background=[("active", "#B91C1C")])
+    style.configure("Big.TButton", padding=(20, 16), font=(FONT, 14, "bold"),
+                    background=PRIMARY, foreground="white")
+    style.map("Big.TButton", background=[("active", PRIMARY_DARK)])
+
+    style.configure("TNotebook", background=BG, borderwidth=0, tabmargins=(10, 8, 10, 0))
+    style.configure("TNotebook.Tab", padding=(18, 8), font=(FONT, 12, "bold"),
+                    background="#E2E8F0", foreground=MUTED)
+    style.map("TNotebook.Tab", background=[("selected", CARD)],
+              foreground=[("selected", PRIMARY)])
+
+    style.configure("Treeview", rowheight=30, font=(FONT, 12), background=CARD,
+                    fieldbackground=CARD, borderwidth=0)
+    style.configure("Treeview.Heading", font=(FONT, 12, "bold"), background=PRIMARY,
+                    foreground="white", padding=6)
+    style.map("Treeview.Heading", background=[("active", PRIMARY_DARK)])
+    style.map("Treeview", background=[("selected", "#99F6E4")], foreground=[("selected", TEXT)])
+    style.configure("TCombobox", padding=5)
+    style.configure("TEntry", padding=5)
+
+
+def header(parent, title, subtitle="", on_language=None):
+    """Window-er upore rongin banner (dan pashe English / Bangla switch)."""
+    bar = tk.Frame(parent, bg=PRIMARY)
+    bar.pack(fill="x")
+    if on_language:
+        language_switch(bar, on_language).pack(side="right", anchor="n", padx=16, pady=16)
+    tk.Label(bar, text=title, bg=PRIMARY, fg="white",
+             font=(FONT, 20, "bold")).pack(anchor="w", padx=20, pady=(14, 0))
+    tk.Label(bar, text=subtitle, bg=PRIMARY, fg="#CCFBF1",
+             font=(FONT, 12)).pack(anchor="w", padx=20, pady=(0, 14))
+
+
+def language_switch(parent, on_language):
+    """Duita button: English | বাংলা. Je bhasha chalu ache seta shada dekhay."""
+    box = tk.Frame(parent, bg="white", padx=2, pady=2)
+    for lang in LANGUAGES:
+        active = lang == get_language()
+        lbl = tk.Label(box, text=LANGUAGE_NAMES[lang], font=(FONT, 11, "bold"),
+                       padx=10, pady=3, cursor="hand2",
+                       bg="white" if active else PRIMARY,
+                       fg=PRIMARY if active else "white")
+        lbl.pack(side="left")
+        if not active:
+            lbl.bind("<Button-1>", lambda e, l=lang: on_language(l))
+    return box
+
+
+def card(parent, **pack):
+    """Shada box (card), jar bhitore form ba table thake."""
+    frame = ttk.Frame(parent, style="Card.TFrame", padding=15)
+    frame.pack(fill=pack.get("fill", "x"), expand=pack.get("expand", False),
+               padx=15, pady=(12, 0))
+    return frame
+
+
+def make_table(parent, columns, widths, height=12):
+    """Scrollbar shoho ekta Treeview table banay."""
+    frame = ttk.Frame(parent, style="Card.TFrame")
+    frame.pack(fill="both", expand=True, pady=(8, 0))
+    tree = ttk.Treeview(frame, columns=columns, show="headings", height=height)
+    for col, w in zip(columns, widths):
+        tree.heading(col, text=col)
+        tree.column(col, width=w, anchor="w")
+    tree.tag_configure("odd", background="#F8FAFC")
+    tree.tag_configure("best", background="#DCFCE7")
+    bar = ttk.Scrollbar(frame, orient="vertical", command=tree.yview)
+    tree.configure(yscrollcommand=bar.set)
+    tree.pack(side="left", fill="both", expand=True)
+    bar.pack(side="right", fill="y")
+    return tree
+
+
+def clear_table(tree):
+    for row in tree.get_children():
+        tree.delete(row)
+
+
+def stat_box(parent, title, value, color):
+    """Report-er choto rongin box (jemon: Mot route 112)."""
+    box = tk.Frame(parent, bg=color, padx=16, pady=10)
+    box.pack(side="left", fill="x", expand=True, padx=6)
+    tk.Label(box, text=value, bg=color, fg="white", font=(FONT, 22, "bold")).pack(anchor="w")
+    tk.Label(box, text=title, bg=color, fg="white", font=(FONT, 11)).pack(anchor="w")
+
+
+class App:
+    def __init__(self, root):
+        self.root = root
+        self.manager = BusManager()
+        self.analyzer = Analyzer(self.manager)
+        self.windows = {}   # khola window: {naam: (Toplevel, abar kholar function)}
+        set_language(read_json(SETTINGS_FILE, {}).get("language", "en"))
+        root.geometry("560x480")
+        setup_style(root)
+        self.build_home()
+
+    def new_window(self, key, title, size, reopen):
+        old = self.windows.pop(key, None)
+        if old and old[0].winfo_exists():
+            old[0].destroy()
+        win = tk.Toplevel(self.root)
+        win.title(title)
+        win.geometry(size)
+        win.configure(bg=BG)
+        self.windows[key] = (win, reopen)
+        return win
+
+    def change_language(self, lang):
+        """Bhasha bodlay, setting save kore, ar khola shob window notun bhashay abar banay."""
+        set_language(lang)
+        write_json(SETTINGS_FILE, {"language": lang})
+        for w in self.root.winfo_children():
+            if not isinstance(w, tk.Toplevel):
+                w.destroy()
+        self.build_home()
+        for key, (win, reopen) in list(self.windows.items()):
+            if win.winfo_exists():
+                reopen()
+            else:
+                del self.windows[key]
+
+    # ================= HOME =================
+    def build_home(self):
+        self.root.title(t("app_title"))
+        header(self.root, "🚌  " + t("app_title"), t("home_subtitle"), self.change_language)
+
+        box = card(self.root, fill="both", expand=True)
+        ttk.Label(box, text=t("who_are_you"), style="Card.TLabel",
+                  font=(FONT, 16, "bold")).pack(pady=(10, 15))
+        ttk.Button(box, text="👤   " + t("passenger"), style="Big.TButton",
+                   command=self.open_passenger).pack(fill="x", padx=40, pady=6)
+        ttk.Label(box, text=t("passenger_hint"),
+                  style="Muted.TLabel").pack()
+        ttk.Button(box, text="🔐   " + t("admin_login"), style="Accent.TButton",
+                   command=self.open_login).pack(fill="x", padx=40, pady=(18, 6), ipady=8)
+        ttk.Label(box, text=t("admin_hint"), style="Muted.TLabel").pack()
+
+        tk.Label(self.root, text=t("home_footer", routes=len(self.manager.routes),
+                                   stops=len(self.manager.all_stops)),
+                 bg=BG, fg=MUTED, font=(FONT, 11)).pack(pady=12)
+
+    # ================= PASSENGER =================
+    def open_passenger(self):
+        win = self.new_window("passenger", t("passenger"), "1000x680", self.open_passenger)
+        header(win, t("passenger"), t("passenger_subtitle"), self.change_language)
+        tabs = ttk.Notebook(win)
+        tabs.pack(fill="both", expand=True)
+
+        t1, t2, t3 = ttk.Frame(tabs), ttk.Frame(tabs), ttk.Frame(tabs)
+        tabs.add(t1, text="🔍  " + t("tab_search"))
+        tabs.add(t2, text="📍  " + t("tab_stops"))
+        tabs.add(t3, text="⭐  " + t("tab_feedback"))
+        self.build_search_tab(t1)
+        self.build_stoplist_tab(t2)
+        self.build_feedback_tab(t3)
+
+    def build_search_tab(self, tab):
+        stops = sorted(self.manager.all_stops)
+        form = card(tab)
+
+        ttk.Label(form, text=t("from_where"), style="Muted.TLabel").grid(row=0, column=0, sticky="w")
+        ttk.Label(form, text=t("to_where"), style="Muted.TLabel").grid(row=0, column=1, sticky="w", padx=10)
+        frm_box = ttk.Combobox(form, values=stops, width=28)
+        frm_box.grid(row=1, column=0)
+        to_box = ttk.Combobox(form, values=stops, width=28)
+        to_box.grid(row=1, column=1, padx=10)
+        student = tk.BooleanVar()
+        ttk.Checkbutton(form, text="🎓 " + t("student"), variable=student).grid(row=1, column=2, padx=10)
+
+        btns = ttk.Frame(form, style="Card.TFrame")
+        btns.grid(row=2, column=0, columnspan=3, sticky="w", pady=(12, 0))
+        status = ttk.Label(form, text=t("search_hint"),
+                           style="Muted.TLabel")
+        status.grid(row=3, column=0, columnspan=3, sticky="w", pady=(10, 0))
+
+        area = ttk.Frame(tab)
+        area.pack(fill="both", expand=True, padx=15, pady=(0, 15))
+        table = make_table(area, (t("col_code"), t("col_route"), t("col_stops"), t("col_km"), t("col_fare")),
+                           (80, 520, 70, 70, 90))
+        results = []   # search result list (sort-er jonno rakha)
+
+        def show(rows):
+            clear_table(table)
+            cheapest = min((r["fare"] for r in rows), default=None)
+            for i, r in enumerate(rows):
+                tag = "best" if r["fare"] == cheapest else ("odd" if i % 2 else "")
+                table.insert("", "end", tags=(tag,), values=(
+                    r["code"], r["route_name"], r["stops"], r["distance"], r["fare"]))
+
+        def search():
+            try:
+                found = self.manager.search_route(frm_box.get().strip(),
+                                                  to_box.get().strip(), student.get())
+            except ValueError as e:
+                messagebox.showerror(t("error"), str(e), parent=tab)
+                return
+            results.clear()
+            results.extend(found)
+            show(results)
+            if found:
+                status.config(text=t("found_buses", n=len(found), fare=found[0]["fare"]))
+            else:
+                status.config(text=t("no_bus"))
+
+        def sort_by(key):
+            results.sort(key=lambda r: r[key])
+            show(results)
+
+        ttk.Button(btns, text=t("search"), style="Primary.TButton", command=search).pack(side="left")
+        ttk.Button(btns, text=t("cheapest"), command=lambda: sort_by("fare")).pack(side="left", padx=8)
+        ttk.Button(btns, text=t("fewest_stops"), command=lambda: sort_by("stops")).pack(side="left")
+
+    def route_choices(self):
+        return [f"{r.code} | {r.route_name}" for r in self.manager.routes.values()]
+
+    def build_stoplist_tab(self, tab):
+        form = card(tab)
+        ttk.Label(form, text=t("select_route"), style="Muted.TLabel").pack(anchor="w")
+        route_box = ttk.Combobox(form, values=self.route_choices(), width=70, state="readonly")
+        route_box.pack(anchor="w", pady=(4, 10))
+        info = ttk.Label(form, text="", style="Card.TLabel", font=(FONT, 12))
+        info.pack(anchor="w")
+        rating = ttk.Label(form, text="", style="Card.TLabel", font=(FONT, 12, "bold"),
+                           foreground=PRIMARY)
+        rating.pack(anchor="w", pady=(4, 0))
+
+        area = ttk.Frame(tab)
+        area.pack(fill="both", expand=True, padx=15, pady=(0, 15))
+        table = make_table(area, (t("col_no"), t("col_stop"), t("col_bangla"), t("col_km")),
+                           (50, 300, 300, 100))
+
+        def show_stops(event=None):
+            code = route_box.get().split(" | ")[0]
+            route = self.manager.routes[code]
+            clear_table(table)
+            for i, s in enumerate(route.stops, 1):
+                table.insert("", "end", tags=("odd" if i % 2 == 0 else "",),
+                             values=(i, s["name"], s.get("name_bn", ""), s["km"]))
+            info.config(text=t("route_info", operator=route.operator or "-",
+                                type=route.bus_type, n=len(route.stops)))
+            avg = self.analyzer.route_avg_rating(code)
+            if avg:
+                rating.config(text=t("route_rating", fare=avg["fare"], driver=avg["driver"],
+                                      clean=avg["clean"], count=avg["count"],
+                                      label=self.analyzer.rating_label(avg["overall"])))
+            else:
+                rating.config(text=t("no_feedback_yet"))
+
+        route_box.bind("<<ComboboxSelected>>", show_stops)
+
+    def build_feedback_tab(self, tab):
+        form = card(tab)
+        ratings = [str(i) for i in range(RATING_RANGE[0], RATING_RANGE[1] + 1)]
+
+        def row_label(text, r):
+            ttk.Label(form, text=text, style="Card.TLabel").grid(row=r, column=0, sticky="e",
+                                                                 pady=6, padx=(0, 10))
+
+        row_label(t("lbl_route"), 0)
+        route_box = ttk.Combobox(form, values=self.route_choices(), width=60, state="readonly")
+        route_box.grid(row=0, column=1, sticky="w")
+        row_label(t("lbl_from"), 1)
+        frm_box = ttk.Combobox(form, width=30, state="readonly")
+        frm_box.grid(row=1, column=1, sticky="w")
+        row_label(t("lbl_to"), 2)
+        to_box = ttk.Combobox(form, width=30, state="readonly")
+        to_box.grid(row=2, column=1, sticky="w")
+
+        boxes = []
+        for i, label in enumerate([t("lbl_fare_rating"), t("lbl_driver_rating"),
+                                   t("lbl_clean_rating")]):
+            row_label(label, 3 + i)
+            box = ttk.Combobox(form, values=ratings, width=5)
+            box.grid(row=3 + i, column=1, sticky="w")
+            boxes.append(box)
+
+        row_label(t("lbl_paid"), 6)
+        paid_entry = ttk.Entry(form, width=12)
+        paid_entry.grid(row=6, column=1, sticky="w")
+
+        result = tk.Label(tab, text="", font=(FONT, 15, "bold"), bg=BG, pady=14)
+
+        def route_selected(event=None):
+            code = route_box.get().split(" | ")[0]
+            names = self.manager.routes[code].stop_names()
+            frm_box.config(values=names)
+            to_box.config(values=names)
+            frm_box.set("")
+            to_box.set("")
+
+        def submit():
+            if route_box.get() == "":
+                messagebox.showerror(t("error"), t("err_empty"), parent=tab)
+                return
+            code = route_box.get().split(" | ")[0]
+            try:
+                official, over = self.manager.add_feedback(
+                    code, boxes[0].get(), boxes[1].get(), boxes[2].get(),
+                    frm_box.get(), to_box.get(), paid_entry.get())
+            except ValueError as e:
+                messagebox.showerror(t("error"), str(e), parent=tab)
+                return
+            if over > 0:
+                result.config(bg="#FEE2E2", fg=DANGER, text=t("overcharged", official=official, over=f"{over:g}"))
+            elif over == 0:
+                result.config(bg="#DCFCE7", fg=SUCCESS,
+                              text=t("fare_ok", official=official))
+            else:
+                result.config(bg="#FEF3C7", fg="#B45309",
+                              text=t("underpaid", official=official, under=f"{-over:g}"))
+            messagebox.showinfo(t("success"), t("feedback_saved"), parent=tab)
+
+        route_box.bind("<<ComboboxSelected>>", route_selected)
+        ttk.Button(form, text=t("submit_feedback"), style="Primary.TButton",
+                   command=submit).grid(row=7, column=1, sticky="w", pady=(12, 0))
+        result.pack(fill="x", padx=15, pady=15)
+
+    # ================= ADMIN =================
+    def open_login(self):
+        win = self.new_window("login", t("admin_login"), "420x340", self.open_login)
+        header(win, "🔐  " + t("admin_login"), t("login_subtitle"), self.change_language)
+        box = card(win, fill="both", expand=True)
+        ttk.Label(box, text=t("username"), style="Muted.TLabel").pack(anchor="w")
+        user = ttk.Entry(box)
+        user.pack(fill="x", pady=(2, 10))
+        ttk.Label(box, text=t("password"), style="Muted.TLabel").pack(anchor="w")
+        pw = ttk.Entry(box, show="*")
+        pw.pack(fill="x", pady=(2, 14))
+
+        def login(event=None):
+            if self.manager.check_login(user.get(), pw.get()):
+                win.destroy()
+                self.windows.pop("login", None)
+                self.open_admin()
+            else:
+                messagebox.showerror(t("error"), t("wrong_password"), parent=win)
+
+        ttk.Button(box, text=t("login"), style="Primary.TButton", command=login).pack(fill="x")
+        win.bind("<Return>", login)
+        user.focus()
+
+    def open_admin(self):
+        win = self.new_window("admin", t("admin_panel"), "1000x720", self.open_admin)
+        header(win, t("admin_panel"), t("admin_subtitle"), self.change_language)
+        tabs = ttk.Notebook(win)
+        tabs.pack(fill="both", expand=True)
+        t1, t2, t3 = ttk.Frame(tabs), ttk.Frame(tabs), ttk.Frame(tabs)
+        tabs.add(t1, text="🛠  " + t("tab_manage"))
+        tabs.add(t2, text="📋  " + t("tab_all"))
+        tabs.add(t3, text="📊  " + t("tab_report"))
+        refresh_all = self.build_all_routes_tab(t2)
+        self.build_manage_tab(t1, refresh_all)
+        self.build_report_tab(t3)
+
+    def build_manage_tab(self, tab, refresh_all):
+        form = card(tab, fill="both", expand=True)
+        entries = {}
+        for i, (label, key) in enumerate([("Code", "lbl_code"), ("Route Name", "lbl_route_name"),
+                                          ("Operator", "lbl_operator")]):
+            ttk.Label(form, text=t(key), style="Card.TLabel").grid(row=i, column=0, sticky="e",
+                                                                       pady=5, padx=(0, 10))
+            e = ttk.Entry(form, width=55)
+            e.grid(row=i, column=1, sticky="w", pady=5)
+            entries[label] = e
+        ttk.Label(form, text=t("lbl_bus_type"), style="Card.TLabel").grid(row=3, column=0, sticky="e", padx=(0, 10))
+        type_box = ttk.Combobox(form, values=BUS_TYPES, state="readonly", width=12)
+        type_box.set(BUS_TYPES[0])
+        type_box.grid(row=3, column=1, sticky="w", pady=5)
+
+        ttk.Label(form, text=t("lbl_stops"), style="Card.TLabel").grid(row=4, column=0, sticky="ne",
+                                                               padx=(0, 10), pady=5)
+        stops_text = tk.Text(form, width=55, height=12, font=(FONT, 12), relief="solid",
+                             borderwidth=1, highlightthickness=0)
+        stops_text.grid(row=4, column=1, sticky="w", pady=5)
+        ttk.Label(form, text=t("stops_hint"),
+                  style="Muted.TLabel").grid(row=5, column=1, sticky="w")
+
+        def read_stops():
+            """Text box theke 'Naam, km' line gula stop list banay."""
+            stops = []
+            for line in stops_text.get("1.0", "end").strip().splitlines():
+                if line.strip() == "":
+                    continue
+                parts = line.rsplit(",", 1)
+                if len(parts) != 2:
+                    raise ValueError(t("err_stop_line"))
+                try:
+                    km = float(parts[1])
+                except ValueError:
+                    raise ValueError(t("err_km", line=line))
+                stops.append({"name": parts[0].strip(), "name_bn": "", "km": km})
+            return stops
+
+        def form_values():
+            code = entries["Code"].get().strip().upper()
+            old = self.manager.routes.get(code)
+            stops = read_stops()
+            if old:   # Bangla naam jate update-e haray na
+                bangla = {s["name"]: s.get("name_bn", "") for s in old.stops}
+                for s in stops:
+                    s["name_bn"] = bangla.get(s["name"], "")
+            return (code, entries["Route Name"].get().strip(),
+                    entries["Operator"].get().strip(), type_box.get(), stops)
+
+        def do(action, success_msg):
+            try:
+                action()
+            except ValueError as e:
+                messagebox.showerror(t("error"), str(e), parent=tab)
+                return
+            refresh_all()
+            messagebox.showinfo(t("success"), success_msg, parent=tab)
+
+        def add():
+            do(lambda: self.manager.add_route(*form_values()), t("route_added"))
+
+        def update():
+            do(lambda: self.manager.update_route(*form_values()), t("route_updated"))
+
+        def delete():
+            code = entries["Code"].get().strip().upper()
+            if code and messagebox.askyesno(t("confirm"), t("confirm_delete", code=code), parent=tab):
+                do(lambda: self.manager.delete_route(code), t("route_deleted"))
+
+        def load():
+            code = entries["Code"].get().strip().upper()
+            route = self.manager.routes.get(code)
+            if route is None:
+                messagebox.showerror(t("error"), t("err_no_bus"), parent=tab)
+                return
+            for key, val in (("Route Name", route.route_name), ("Operator", route.operator)):
+                entries[key].delete(0, "end")
+                entries[key].insert(0, val)
+            type_box.set(route.bus_type)
+            stops_text.delete("1.0", "end")
+            for s in route.stops:
+                stops_text.insert("end", f"{s['name']}, {s['km']}\n")
+
+        btns = ttk.Frame(form, style="Card.TFrame")
+        btns.grid(row=6, column=1, sticky="w", pady=(12, 0))
+        ttk.Button(btns, text=t("load_by_code"), command=load).pack(side="left")
+        ttk.Button(btns, text=t("add"), style="Primary.TButton", command=add).pack(side="left", padx=8)
+        ttk.Button(btns, text=t("update"), style="Accent.TButton", command=update).pack(side="left")
+        ttk.Button(btns, text=t("delete"), style="Danger.TButton", command=delete).pack(side="left", padx=8)
+
+    def build_all_routes_tab(self, tab):
+        area = ttk.Frame(tab)
+        area.pack(fill="both", expand=True, padx=15, pady=15)
+        table = make_table(area, (t("col_code"), t("col_route_name"), t("col_operator"),
+                                 t("col_type"), t("col_stops")),
+                           (80, 480, 160, 80, 70), height=20)
+
+        def refresh():
+            clear_table(table)
+            for i, r in enumerate(self.manager.routes.values()):
+                table.insert("", "end", tags=("odd" if i % 2 else "",),
+                             values=(r.code, r.route_name, r.operator or "-", r.bus_type, len(r.stops)))
+        refresh()
+        return refresh
+
+    def build_report_tab(self, tab):
+        stats = ttk.Frame(tab)
+        stats.pack(fill="x", padx=10, pady=(12, 0))
+        text = tk.Text(tab, font=("Menlo", 12), relief="flat", padx=14, pady=10,
+                       bg=CARD, fg=TEXT, highlightthickness=0)
+
+        def refresh():
+            for w in stats.winfo_children():
+                w.destroy()
+            oc = self.analyzer.overcharge_summary()
+            stat_box(stats, t("stat_routes"), len(self.manager.routes), PRIMARY)
+            stat_box(stats, t("stat_stops"), len(self.manager.all_stops), "#2563EB")
+            stat_box(stats, t("stat_feedback"), len(self.manager.feedbacks), "#7C3AED")
+            stat_box(stats, t("stat_avg_over"), f"Tk {oc['avg']}" if oc else "-", DANGER)
+            text.delete("1.0", "end")
+            text.insert("end", self.analyzer.report_text())
+
+        ttk.Button(tab, text="🔄  " + t("refresh_report"), style="Primary.TButton",
+                   command=refresh).pack(anchor="w", padx=15, pady=10)
+        text.pack(fill="both", expand=True, padx=15, pady=(0, 15))
+        refresh()

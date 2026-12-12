@@ -1,5 +1,5 @@
 # analyzer.py
-# Feedback statistics with NumPy (average rating, overcharge, top routes).
+# NumPy diye feedback-er statistics (average rating, overcharge, top route).
 
 import numpy as np
 
@@ -11,7 +11,7 @@ class Analyzer:
         self.manager = manager
 
     def route_avg_rating(self, code):
-        """Average of each rating category for one route. None if there is no feedback."""
+        """Ekta route-er protita category-r average. Feedback na thakle None."""
         fbs = [f for f in self.manager.feedbacks if f.route_code == code]
         if len(fbs) == 0:
             return None
@@ -27,7 +27,7 @@ class Analyzer:
         }
 
     def rating_label(self, rating):
-        """Turn a rating number into a simple label (if / elif / else)."""
+        """Rating number theke shohoj kotha (if / elif / else)."""
         if rating >= 4:
             return t("rating_good")
         elif rating >= 3:
@@ -36,8 +36,8 @@ class Analyzer:
             return t("rating_poor")
 
     def recommend_score(self, result):
-        """Score for a search result. The lower the score, the better the route."""
-        # two route codes for a transfer, one for a direct bus
+        """Search result-er score. Score jot kom, route toto bhalo."""
+        # transfer hole duita route-er code, direct hole ekta
         if result.get("type") == "transfer":
             codes = result["codes"]
         else:
@@ -50,17 +50,17 @@ class Analyzer:
                 ratings.append(avg["overall"])
 
         if len(ratings) > 0:
-            rating_penalty = (5 - np.mean(ratings)) * 3   # lower rating gives a higher penalty
+            rating_penalty = (5 - np.mean(ratings)) * 3   # rating kom hole penalty beshi
         else:
-            rating_penalty = 6                            # no feedback: use a middle value
+            rating_penalty = 6                            # feedback nai: majhamajhi
 
         score = result["fare"] + result["stops"] * 1 + rating_penalty
         if result.get("type") == "transfer":
-            score = score + 10                            # extra cost for changing buses
+            score = score + 10                            # bus change korar jhamela
         return round(float(score), 2)
 
     def overcharge_list(self):
-        """List of overcharge (paid - official) for every feedback."""
+        """Protita feedback-er overcharge (paid - official) list."""
         values = []
         for f in self.manager.feedbacks:
             route = self.manager.routes.get(f.route_code)
@@ -82,7 +82,7 @@ class Analyzer:
         }
 
     def top_routes(self, n=5):
-        """Best n routes by overall rating: [(code, rating), ...]"""
+        """Overall rating onujayi best n ta route: [(code, rating), ...]"""
         rated = []
         for code in set(f.route_code for f in self.manager.feedbacks):
             avg = self.route_avg_rating(code)
